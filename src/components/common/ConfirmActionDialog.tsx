@@ -11,11 +11,13 @@ interface ConfirmActionDialogProps {
   title: string;
   description: string;
   children?: ReactNode;
+  open?: boolean;
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
   loading?: boolean;
   confirmDisabled?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onConfirm: () => Promise<void> | void;
 }
 
@@ -24,16 +26,24 @@ export function ConfirmActionDialog({
   title,
   description,
   children,
+  open: controlledOpen,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   destructive = false,
   loading,
   confirmDisabled = false,
+  onOpenChange,
   onConfirm
 }: ConfirmActionDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [internalLoading, setInternalLoading] = useState(false);
   const isLoading = loading || internalLoading;
+  const open = controlledOpen ?? uncontrolledOpen;
+
+  function setOpen(nextOpen: boolean) {
+    if (controlledOpen === undefined) setUncontrolledOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  }
 
   async function handleConfirm() {
     try {

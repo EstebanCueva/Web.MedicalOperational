@@ -103,6 +103,8 @@ function toAvailabilityPayload(values: AvailabilityFormValues): ClientAppointmen
 
 export function ClientAppointmentsPage() {
   const [search, setSearch] = useState("");
+  const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<ClientAppointmentAvailabilitySlot | null>(null);
   const [scheduleNotes, setScheduleNotes] = useState("");
   const [cancelReason, setCancelReason] = useState("");
@@ -199,57 +201,24 @@ export function ClientAppointmentsPage() {
         const disabled = statusValue === AppointmentStatusValue.Cancelled;
 
         return (
-          <ConfirmActionDialog
-            trigger={
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={disabled}
-                onClick={() => {
-                  setAppointmentToCancel(row.original);
-                  setCancelReason("");
-                }}
-              >
-                <XCircle className="h-4 w-4" />
-                Cancel
-              </Button>
-            }
-            title="Cancel appointment?"
-            description="The appointment will remain visible, but its status should change to Cancelled after the backend confirms the request."
-            confirmLabel="Cancel appointment"
-            destructive
-            loading={cancelMutation.isPending && appointmentToCancel === row.original}
-            confirmDisabled={!cancelReason.trim()}
-            onConfirm={async () => {
-              const appointment = appointmentToCancel ?? row.original;
-              const appointmentId = getRecordId(appointment);
-              const patientId = Number(pickValue(appointment, ["patientId", "PatientId"], "0"));
-              if (!appointmentId || !patientId) return;
-
-              await cancelMutation.mutateAsync({
-                appointmentId,
-                payload: {
-                  patientId,
-                  cancellationReason: cancelReason.trim(),
-                  requestedAt: new Date().toISOString()
-                }
-              });
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              setAppointmentToCancel(row.original);
+              setCancelReason("");
+              setCancelDialogOpen(true);
             }}
           >
-            <div className="space-y-2">
-              <Label htmlFor={`cancel-reason-${getRecordId(row.original)}`}>Cancellation reason *</Label>
-              <Textarea
-                id={`cancel-reason-${getRecordId(row.original)}`}
-                value={appointmentToCancel === row.original ? cancelReason : ""}
-                onChange={(event) => setCancelReason(event.target.value)}
-                placeholder="Explain why the patient will not attend."
-              />
-            </div>
-          </ConfirmActionDialog>
+            <XCircle className="h-4 w-4" />
+            Cancel
+          </Button>
         );
       }
     }
-  ], [cancelMutation, cancelReason, appointmentToCancel]);
+  ], []);
 
   async function checkAvailability(values: AvailabilityFormValues) {
     await availabilityMutation.mutateAsync(toAvailabilityPayload(values));
@@ -271,6 +240,7 @@ export function ClientAppointmentsPage() {
         endDate: selectedSlot.endDate,
         notes: scheduleNotes.trim() || undefined
       });
+      setScheduleDialogOpen(false);
       setSelectedSlot(null);
       setScheduleNotes("");
       await availabilityMutation.mutateAsync(toAvailabilityPayload(values));
@@ -307,6 +277,26 @@ export function ClientAppointmentsPage() {
   const suggestions = Array.isArray((scheduleMutation.error as { suggestions?: string[] } | null)?.suggestions)
     ? (scheduleMutation.error as { suggestions?: string[] }).suggestions ?? []
     : [];
+
+  async function confirmCancellation() {
+    if (!appointmentToCancel) return;
+
+    const appointmentId = getRecordId(appointmentToCancel);
+    const patientId = Number(pickValue(appointmentToCancel, ["patientId", "PatientId"], "0"));
+    if (!appointmentId || !patientId) return;
+
+    await cancelMutation.mutateAsync({
+      appointmentId,
+      payload: {
+        patientId,
+        cancellationReason: cancelReason.trim(),
+        requestedAt: new Date().toISOString()
+      }
+    });
+    setCancelDialogOpen(false);
+    setAppointmentToCancel(null);
+    setCancelReason("");
+  }
 
   return (
     <div className="space-y-6">
@@ -417,42 +407,18 @@ export function ClientAppointmentsPage() {
                       <p>{slot.procedureName ?? availabilityMutation.data?.procedureName ?? "Procedure pending"}</p>
                       {slot.message ? <p className="text-xs text-muted-foreground">{slot.message}</p> : null}
                     </div>
-                    <ConfirmActionDialog
-                      trigger={
-                        <Button
-                          className="mt-4 w-full"
-                          disabled={!slot.roomId}
-                          onClick={() => {
-                            setSelectedSlot(slot);
-                            setScheduleNotes("");
-                          }}
-                        >
-                          Schedule this slot
-                        </Button>
-                      }
-                      title="Confirm appointment scheduling?"
-                      description="The selected slot will be sent to POST /api/client-appointments/schedule using the Receptionist session."
-                      confirmLabel="Confirm schedule"
-                      loading={scheduleMutation.isPending && selectedSlot === slot}
-                      onConfirm={scheduleSelectedSlot}
+                    <Button
+                      type="button"
+                      className="mt-4 w-full"
+                      disabled={!slot.roomId}
+                      onClick={() => {
+                        setSelectedSlot(slot);
+                        setScheduleNotes("");
+                        setScheduleDialogOpen(true);
+                      }}
                     >
-                      <div className="space-y-3">
-                        <div className="rounded-2xl bg-slate-50 p-3 text-sm">
-                          <p><span className="font-semibold">Room:</span> {slot.roomName ?? "—"}</p>
-                          <p><span className="font-semibold">Start:</span> {formatDateTime(slot.startDate)}</p>
-                          <p><span className="font-semibold">End:</span> {formatDateTime(slot.endDate)}</p>
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor={`notes-${index}`}>Notes</Label>
-                          <Textarea
-                            id={`notes-${index}`}
-                            value={selectedSlot === slot ? scheduleNotes : ""}
-                            onChange={(event) => setScheduleNotes(event.target.value)}
-                            placeholder="Paciente solicita confirmacion por correo."
-                          />
-                        </div>
-                      </div>
-                    </ConfirmActionDialog>
+                      Schedule this slot
+                    </Button>
                   </Card>
                 ))}
               </div>
@@ -500,6 +466,69 @@ export function ClientAppointmentsPage() {
           </Card>
         </div>
       </div>
+
+      <ConfirmActionDialog
+        trigger={<span />}
+        open={scheduleDialogOpen}
+        onOpenChange={(open) => {
+          setScheduleDialogOpen(open);
+          if (!open && !scheduleMutation.isPending) {
+            setSelectedSlot(null);
+            setScheduleNotes("");
+          }
+        }}
+        title="Confirm appointment scheduling?"
+        description="The selected slot will be sent to POST /api/client-appointments/schedule using the Receptionist session."
+        confirmLabel="Confirm schedule"
+        loading={scheduleMutation.isPending}
+        onConfirm={scheduleSelectedSlot}
+      >
+        <div className="space-y-3">
+          <div className="rounded-2xl bg-slate-50 p-3 text-sm">
+            <p><span className="font-semibold">Room:</span> {selectedSlot?.roomName ?? "—"}</p>
+            <p><span className="font-semibold">Start:</span> {formatDateTime(selectedSlot?.startDate)}</p>
+            <p><span className="font-semibold">End:</span> {formatDateTime(selectedSlot?.endDate)}</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="schedule-notes">Notes</Label>
+            <Textarea
+              id="schedule-notes"
+              value={scheduleNotes}
+              onChange={(event) => setScheduleNotes(event.target.value)}
+              placeholder="Paciente solicita confirmacion por correo."
+            />
+          </div>
+        </div>
+      </ConfirmActionDialog>
+
+      <ConfirmActionDialog
+        trigger={<span />}
+        open={cancelDialogOpen}
+        onOpenChange={(open) => {
+          setCancelDialogOpen(open);
+          if (!open && !cancelMutation.isPending) {
+            setAppointmentToCancel(null);
+            setCancelReason("");
+          }
+        }}
+        title="Cancel appointment?"
+        description="The appointment will remain visible, but its status should change to Cancelled after the backend confirms the request."
+        confirmLabel="Cancel appointment"
+        destructive
+        loading={cancelMutation.isPending}
+        confirmDisabled={!cancelReason.trim()}
+        onConfirm={confirmCancellation}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="cancel-reason">Cancellation reason *</Label>
+          <Textarea
+            id="cancel-reason"
+            value={cancelReason}
+            onChange={(event) => setCancelReason(event.target.value)}
+            placeholder="Explain why the patient will not attend."
+          />
+        </div>
+      </ConfirmActionDialog>
     </div>
   );
 }

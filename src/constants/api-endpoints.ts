@@ -8,6 +8,10 @@ export const API_ENDPOINTS = {
   medicalAppointments: "/api/medical-appointments",
   medicalProcedures: "/api/medical-procedures",
   medicalRooms: "/api/medical-rooms",
+  clientAppointments: {
+    availability: "/api/client-appointments/availability",
+    schedule: "/api/client-appointments/schedule"
+  },
   operationalCompatibility: {
     analyze: "/api/operational-compatibility/analyze",
     analyzeDemo: "/api/operational-compatibility/analyze-demo"

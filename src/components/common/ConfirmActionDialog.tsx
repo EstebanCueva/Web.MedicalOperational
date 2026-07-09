@@ -10,10 +10,12 @@ interface ConfirmActionDialogProps {
   trigger: ReactNode;
   title: string;
   description: string;
+  children?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
   loading?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => Promise<void> | void;
 }
 
@@ -21,10 +23,12 @@ export function ConfirmActionDialog({
   trigger,
   title,
   description,
+  children,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   destructive = false,
   loading,
+  confirmDisabled = false,
   onConfirm
 }: ConfirmActionDialogProps) {
   const [open, setOpen] = useState(false);
@@ -69,11 +73,13 @@ export function ConfirmActionDialog({
             </Dialog.Close>
           </div>
 
+          {children ? <div className="mt-5">{children}</div> : null}
+
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Dialog.Close asChild>
               <Button variant="outline" className="rounded-xl">{cancelLabel}</Button>
             </Dialog.Close>
-            <Button variant={destructive ? "destructive" : "default"} className="rounded-xl" disabled={isLoading} onClick={() => void handleConfirm()}>
+            <Button variant={destructive ? "destructive" : "default"} className="rounded-xl" disabled={isLoading || confirmDisabled} onClick={() => void handleConfirm()}>
               {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {isLoading ? "Working..." : confirmLabel}
             </Button>

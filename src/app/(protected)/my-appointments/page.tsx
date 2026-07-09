@@ -1,6 +1,6 @@
 import { RoleGuard } from "@/components/providers/RoleGuard";
-import { AppointmentsPage } from "@/features/appointments/AppointmentsPage";
+import { ClientAppointmentsPage } from "@/features/client-appointments/ClientAppointmentsPage";
 
 export default function Page() {
-  return <RoleGuard allowedRoles={["Doctor"]}><AppointmentsPage /></RoleGuard>;
+  return <RoleGuard allowedRoles={["Receptionist", "Doctor"]}><ClientAppointmentsPage /></RoleGuard>;
 }

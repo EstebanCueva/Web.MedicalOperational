@@ -42,6 +42,7 @@ export interface CompatibilityResult extends ApiRecord {
   missingSupplies?: string[] | string;
   conflicts?: string[] | string;
   explanation?: string;
+  nextAvailableDate?: string;
 }
 
 export interface OperationalCompatibilityResponse extends ApiRecord {

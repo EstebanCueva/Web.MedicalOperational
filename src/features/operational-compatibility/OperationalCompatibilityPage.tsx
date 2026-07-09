@@ -77,6 +77,7 @@ export function OperationalCompatibilityPage() {
     { accessorKey: "missingEquipment", header: "Missing Equipment", cell: ({ row }) => asList(row.original.missingEquipment) },
     { accessorKey: "missingSupplies", header: "Missing Supplies", cell: ({ row }) => asList(row.original.missingSupplies) },
     { accessorKey: "conflicts", header: "Conflicts", cell: ({ row }) => asList(row.original.conflicts) },
+    { accessorKey: "notes", header: "Next Available", cell: ({ row }) => asList(row.original.nextAvailableDate) },
     {
       id: "schedule",
       header: "Schedule",
